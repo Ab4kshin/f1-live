@@ -1,0 +1,16 @@
+# Root Netlify config for the F1 Live Mini App.
+# The frontend lives in ./frontend, so we point Netlify at it explicitly.
+# This makes Git-connected deploys "just work": Netlify builds inside frontend/
+# and publishes frontend/dist (where index.html actually is). Without this,
+# Netlify publishes the repo root, finds no index.html, and serves its own
+# "Page not found" 404 -- which is exactly what happened when opening the app.
+[build]
+  base = "frontend"
+  command = "npm run build"
+  publish = "dist"
+
+# SPA fallback: serve index.html for any path so client-side routing works.
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 200

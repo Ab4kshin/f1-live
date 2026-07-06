@@ -1,0 +1,11 @@
+# Dependencies & build artifacts — not our source code, so aislop must skip them.
+.venv/
+venv/
+node_modules/
+frontend/node_modules/
+dist/
+frontend/dist/
+build/
+**/__pycache__/
+.logs/
+*.log
