@@ -20,12 +20,8 @@ in your own timezone.
 
 ## 📸 Screenshots
 
-> Drop your captures into `docs/screenshots/` using the file names below and
-> this table will render them automatically. See
-> [`docs/SCREENSHOTS.md`](docs/SCREENSHOTS.md) for exactly what to capture and
-> tips for making them look good on GitHub.
 
-**Bot** (horizontal screenshots)
+**Bot** 
 
 <table>
 <tr>
@@ -38,7 +34,7 @@ in your own timezone.
 </tr>
 </table>
 
-**Mini App** (phone screenshots)
+**Mini App** 
 
 <table>
 <tr>
