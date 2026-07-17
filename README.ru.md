@@ -19,30 +19,34 @@
 
 ## 📸 Скриншоты
 
-### Бот
+> Положи свои скрины в `docs/screenshots/` под указанными ниже именами — и таблица
+> подтянет их автоматически. См. [`docs/SCREENSHOTS.md`](docs/SCREENSHOTS.md) — там расписано,
+> что именно снимать и как сделать, чтобы они красиво отображались на GitHub.
+
+**Бот** (горизонтальные скрины)
 
 <table>
 <tr>
-<td align="center"><img src="docs/screenshots/bot-onboarding.png" width="420"/><br/><sub>Bot onboarding</sub></td>
-<td align="center"><img src="docs/screenshots/bot-main-menu.png" width="420"/><br/><sub>Bot main menu</sub></td>
+<td align="center"><img src="docs/screenshots/bot-onboarding.png" width="420"/><br/><sub>Онбординг бота</sub></td>
+<td align="center"><img src="docs/screenshots/bot-main-menu.png" width="420"/><br/><sub>Главное меню бота</sub></td>
 </tr>
 <tr>
-<td align="center"><img src="docs/screenshots/bot-settings.png" width="420"/><br/><sub>Reminder settings</sub></td>
-<td align="center"><img src="docs/screenshots/bot-reminder.png" width="420"/><br/><sub>Session reminder</sub></td>
+<td align="center"><img src="docs/screenshots/bot-settings.png" width="420"/><br/><sub>Настройки напоминаний</sub></td>
+<td align="center"><img src="docs/screenshots/bot-reminder.png" width="420"/><br/><sub>Напоминание о сессии</sub></td>
 </tr>
 </table>
 
-### Мини Апп
+**Mini App** (скрины с телефона)
 
 <table>
 <tr>
-<td align="center"><img src="docs/screenshots/app-next-race.png" width="230"/><br/><sub>Next race</sub></td>
-<td align="center"><img src="docs/screenshots/app-live-map.png" width="230"/><br/><sub>Live track map</sub></td>
-<td align="center"><img src="docs/screenshots/app-live-positions.png" width="230"/><br/><sub>Live positions</sub></td>
+<td align="center"><img src="docs/screenshots/app-next-race.png" width="230"/><br/><sub>Ближайшая гонка</sub></td>
+<td align="center"><img src="docs/screenshots/app-live-map.png" width="230"/><br/><sub>Карта трассы live</sub></td>
+<td align="center"><img src="docs/screenshots/app-live-positions.png" width="230"/><br/><sub>Позиции live</sub></td>
 </tr>
 <tr>
-<td align="center"><img src="docs/screenshots/app-results.png" width="230"/><br/><sub>Results</sub></td>
-<td align="center"><img src="docs/screenshots/app-standings.png" width="230"/><br/><sub>Standings</sub></td>
+<td align="center"><img src="docs/screenshots/app-results.png" width="230"/><br/><sub>Результаты</sub></td>
+<td align="center"><img src="docs/screenshots/app-standings.png" width="230"/><br/><sub>Зачёт</sub></td>
 <td></td>
 </tr>
 </table>
@@ -173,7 +177,7 @@ brew install cloudflared   # или: brew install ngrok
 cd f1-live
 ./f1live.sh build https://<адрес-VPS-бэкенда>   # пропишет VITE_API_BASE_URL и соберёт frontend/dist
 ```
-Затем либо перетащи папку `frontend/dist` на https://app.netlify.com/drop, либо подключи репо к Netlify
+Затем либо п��ретащи папку `frontend/dist` на https://app.netlify.com/drop, либо подключи репо к Netlify
 (настройки уже в `netlify.toml`). В Netlify укажи переменную `VITE_API_BASE_URL` = адрес твоего VPS-бэкенда (https).
 
 ### 3.2 Бэкенд + бот → VPS

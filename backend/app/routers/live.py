@@ -1,5 +1,6 @@
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 
+import httpx
 from fastapi import APIRouter, Depends
 
 from .. import mocks
@@ -79,6 +80,45 @@ def _latest_per_driver(rows, key="driver_number"):
     return latest
 
 
+# --- Retired / pit-lane inference --------------------------------------
+# OpenF1's live endpoints have no explicit "retired" or "currently in pit"
+# flag, so we infer both from timing gaps. These thresholds are heuristics
+# and may need tuning against a real session:
+#   - OUT: no fresh position/location sample compared to the rest of the
+#     field for a while -> likely retired or parked in the garage.
+#   - PIT: a pit-lane stop event landed very recently -> likely still in
+#     the pit lane right now.
+_STALE_AFTER = timedelta(seconds=45)
+_PIT_WINDOW = timedelta(seconds=35)
+
+
+def _parse_date(raw):
+    if not raw:
+        return None
+    try:
+        return datetime.fromisoformat(raw.replace("Z", "+00:00"))
+    except (ValueError, TypeError):
+        return None
+
+
+def _freshest_date(rows):
+    dates = [d for d in (_parse_date(r.get("date")) for r in rows or []) if d]
+    return max(dates) if dates else None
+
+
+def _pit_drivers(pit_raw, reference):
+    """Driver numbers with a pit-lane stop event inside the recent window."""
+    if not reference:
+        return set()
+    out = set()
+    for r in pit_raw or []:
+        dt = _parse_date(r.get("date"))
+        dn = r.get("driver_number")
+        if dt is not None and dn is not None and reference - dt <= _PIT_WINDOW:
+            out.add(dn)
+    return out
+
+
 @router.get("/status")
 async def live_status():
     if settings.use_mock_live:
@@ -105,6 +145,18 @@ async def live_status():
         # OpenF1's "latest" session (which may already be in the past).
         upcoming = await _next_upcoming_session()
         return {"is_live": False, "session": upcoming, "mock": False}
+    except httpx.HTTPStatusError as exc:
+        # 401/403 from OpenF1 means real-time data needs an authenticated
+        # (paid sponsor) account. Surface a distinct error so the client can
+        # explain it instead of silently showing "no active session".
+        if exc.response is not None and exc.response.status_code in (401, 403):
+            upcoming = await _next_upcoming_session()
+            return {
+                "is_live": False,
+                "session": upcoming,
+                "error": "openf1_auth_required",
+            }
+        return {"is_live": False, "session": None, "error": "upstream_unavailable"}
     except Exception:
         return {"is_live": False, "session": None, "error": "upstream_unavailable"}
 
@@ -117,14 +169,23 @@ async def live_positions():
         drivers_raw = await openf1.get_drivers() or []
         pos_raw = await openf1.get_positions() or []
         int_raw = await openf1.get_intervals() or []
+        pit_raw = await openf1.get_pit() or []
         dinfo = {d.get("driver_number"): d for d in drivers_raw}
         latest_pos = _latest_per_driver(pos_raw)
         latest_int = _latest_per_driver(int_raw)
+        freshest = _freshest_date(pos_raw)
+        pit_now = _pit_drivers(pit_raw, freshest)
         out = []
         for dn, p in latest_pos.items():
             d = dinfo.get(dn, {})
             interval = latest_int.get(dn, {})
             gap = interval.get("interval")
+            row_date = _parse_date(p.get("date"))
+            status = None
+            if dn in pit_now:
+                status = "PIT"
+            elif freshest and row_date and (freshest - row_date) > _STALE_AFTER:
+                status = "OUT"
             out.append(
                 {
                     "position": p.get("position"),
@@ -134,9 +195,17 @@ async def live_positions():
                     "team": d.get("team_name"),
                     "team_color": f"#{d.get('team_colour')}" if d.get("team_colour") else "#888",
                     "gap": gap if gap is not None else "-",
+                    "status": status,
                 }
             )
-        out.sort(key=lambda r: (r["position"] is None, r["position"] or 999))
+        # Likely-retired/boxed drivers sink to the bottom, same as the mock feed.
+        out.sort(
+            key=lambda r: (
+                r["status"] == "OUT",
+                r["position"] is None,
+                r["position"] or 999,
+            )
+        )
         return {"positions": out, "mock": False}
     except Exception:
         return {"positions": [], "error": "upstream_unavailable"}
@@ -154,10 +223,23 @@ async def live_map():
     try:
         drivers_raw = await openf1.get_drivers() or []
         loc_raw = await openf1.get_locations() or []
+        pit_raw = await openf1.get_pit() or []
         dinfo = {d.get("driver_number"): d for d in drivers_raw}
         latest = _latest_per_driver(loc_raw)
+        freshest = _freshest_date(loc_raw)
+        pit_now = _pit_drivers(pit_raw, freshest)
         pts = []
         for dn, l in latest.items():
+            row_date = _parse_date(l.get("date"))
+            is_stale = (
+                freshest is not None
+                and row_date is not None
+                and (freshest - row_date) > _STALE_AFTER
+            )
+            if is_stale and dn not in pit_now:
+                # Likely retired or parked in the garage -- hide from the map,
+                # same as the mock feed does for retired cars.
+                continue
             d = dinfo.get(dn, {})
             pts.append(
                 {

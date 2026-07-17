@@ -15,6 +15,15 @@ class Settings(BaseSettings):
     openf1_base: str = ""
     jolpica_base: str = ""
 
+    # OpenF1 auth. Live/real-time data (session_key=latest during a session)
+    # now requires an authenticated (paid sponsor) account; historical data
+    # stays free. Without creds the live endpoints return 401.
+    # Token endpoint lives at the API root (no /v1), so it's configured
+    # separately and never hardcoded in source.
+    openf1_token_url: str = ""
+    openf1_username: str = ""
+    openf1_password: str = ""
+
     use_mock_live: bool = False
 
     ttl_schedule: int = 21600

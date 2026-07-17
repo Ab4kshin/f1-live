@@ -109,7 +109,9 @@ export function Live() {
             color={p.team_color}
             name={p.name || p.code || `#${p.driver_number}`}
             sub={p.team}
-            right={String(p.gap)}
+            right={
+              p.status === "PIT" ? "PIT" : p.status === "OUT" ? "OUT" : String(p.gap)
+            }
           />
         ))
       ) : (
